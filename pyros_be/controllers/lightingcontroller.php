@@ -61,8 +61,10 @@ class LightingController
         if (!isset($data['method'])) {
             $this->handlePost($data);
         } else {
-            if ($data['method'] == "EDIT") {
-
+            $method = $data['method'];
+            unset($data['method']);
+            if ($method == "EDIT") {
+                $this->handlePut($data);
             } else {
                 $this->handlePost($data);
             }
@@ -85,6 +87,7 @@ class LightingController
         try {
             $db = Database::getConnection();
             $db->beginTransaction();
+            $link = $data['link'];
             foreach ($data['systems'] as $system) {
                 $id = $system['id'] ?? null;
                 $zoneName = $system['zone'] ?? null;
@@ -103,6 +106,9 @@ class LightingController
                     http_response_code(500);
                     echo json_encode(['status' => 'error', 'message' => 'Hiányzó kötelező mezők!']);
                 }
+
+                $stmt = $db->prepare("UPDATE standings SET consumption=null WHERE measurement_type='VIRTUAL' AND id=(SELECT standing FROM lighting_systems WHERE id=:id");
+                $stmt->execute([':id' => $id]);
 
                 $calculated = calculateValues($system);
                 $sql = "UPDATE lighting_systems SET 
@@ -160,7 +166,7 @@ class LightingController
 
             $db->commit();
             http_response_code(200);
-            echo json_encode(['status' => 'success', 'message' => 'Világítási rendszerek sikeresen elmentve']);
+            echo json_encode(['status' => 'success', 'message' => 'Világítási rendszerek sikeresen elmentve', 'id' => $link]);
         } catch (Exception $error) {
             if (isset($db) && $db->inTransaction()) {
                 $db->rollBack();
@@ -262,7 +268,7 @@ class LightingController
 
             $db->commit();
             http_response_code(200);
-            echo json_encode(['status' => 'success', 'message' => 'Világítási rendszerek sikeresen elmentve']);
+            echo json_encode(['status' => 'success', 'message' => 'Világítási rendszerek sikeresen elmentve', 'id' => $link]);
         } catch (Exception $error) {
             if (isset($db) && $db->inTransaction()) {
                 $db->rollBack();

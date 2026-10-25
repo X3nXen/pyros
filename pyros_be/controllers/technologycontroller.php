@@ -30,7 +30,9 @@ class TechnologyController
         if (!isset($data['method'])) {
             $this->handlePost($data);
         } else {
-            if ($data['method'] == "EDIT") {
+            $method = $data['method'];
+            unset($data['method']);
+            if ($method == "EDIT") {
                 $this->handlePut($data);
             } else {
                 $this->handlePost($data);
@@ -104,7 +106,7 @@ class TechnologyController
             ]);
 
             http_response_code(200);
-            echo json_encode(['status' => 'success', 'message' => 'Sikeres mentés!']);
+            echo json_encode(['status' => 'success', 'message' => 'Sikeres mentés!', 'id' => $id]);
         } catch (PDOException $e) {
             http_response_code(500);
             echo json_encode([
@@ -155,6 +157,8 @@ class TechnologyController
                 ':complexId' => $data['complex']
             ]);
 
+            $insertedId = $db->lastInsertId();
+
             if (!empty($data['machines'])) {
                 $sql = 'INSERT INTO standings_to_other (standing, reference, type) VALUES ' . implode(', ', $valuePlaceholders);
 
@@ -164,7 +168,7 @@ class TechnologyController
 
             $db->commit();
             http_response_code(200);
-            echo json_encode(['status' => 'success', 'message' => 'Sikeres mentés!']);
+            echo json_encode(['status' => 'success', 'message' => 'Sikeres mentés!', 'id' => $insertedId]);
         } catch (PDOException $e) {
             if (isset($db) && $db->inTransaction()) {
                 $db->rollBack();

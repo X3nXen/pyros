@@ -38,7 +38,9 @@ class HeatingController
         if (!isset($data['method'])) {
             $this->handlePost($data);
         } else {
-            if ($data['method'] == "EDIT") {
+            $method = $data['method'];
+            unset($data['method']);
+            if ($method == "EDIT") {
                 $this->handlePut($data);
             } else {
                 $this->handlePost($data);
@@ -107,6 +109,18 @@ class HeatingController
             $uploadDir = __DIR__ . '/../images/';
             if (!is_dir($uploadDir)) {
                 mkdir($uploadDir, 0755, true);
+            }
+
+            $stmt = $db->prepare("SELECT heaters FROM heating_systems WHERE id=:id");
+            $stmt->execute([
+                ":id" => $id
+            ]);
+            $previousData = $stmt->fetchColumn();
+            foreach ($previousData as $heaterRow) {
+                $stmt = $db->prepare("UPDATE standings SET consumption=null WHERE id=:id AND measurement_type='VIRTUAL'");
+                $stmt->execute([
+                    ':id' => $heaterRow['standing']
+                ]);
             }
 
             $processImage = function ($fileKey, $referenceType, $referenceId) use ($db, $uploadDir) {
@@ -253,15 +267,13 @@ class HeatingController
                 ':id' => $id
             ]);
 
-            $systemId = $db->lastInsertId();
-
             $db->commit();
 
             http_response_code(200);
             echo json_encode([
                 'status' => 'success',
                 'message' => 'Fűtési rendszer sikeresen elmentve!',
-                'id' => $systemId
+                'id' => $id
             ]);
 
         } catch (Exception $e) {

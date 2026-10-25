@@ -72,7 +72,9 @@ class BuildingsController
         if (!isset($data['method'])) {
             $this->handlePost($data);
         } else {
-            if ($data['method'] == 'EDIT') {
+            $method = $data['method'];
+            unset($data['method']);
+            if ($method == "EDIT") {
                 $this->handlePut($data);
             } else {
                 $this->handlePost($data);
@@ -128,16 +130,6 @@ class BuildingsController
                 ':buildingSize' => $size,
                 ':id' => $id
             ]);
-
-            foreach ($standingIds as $standingId) {
-                $sql = "INSERT INTO standings_to_other(standing, reference, type) VALUES (:standingId, :buildingId, :buildingType)";
-                $stmt = $db->prepare($sql);
-                $stmt->execute([
-                    ':standingId' => (int) $standingId,
-                    ':buildingId' => (int) $id,
-                    ':buildingType' => 'BUILDING'
-                ]);
-            }
 
             if (isset($_FILES['imageFile']) && $_FILES['imageFile']['error'] === UPLOAD_ERR_OK) {
                 $tmpName = $_FILES['imageFile']['tmp_name'];
@@ -249,16 +241,6 @@ class BuildingsController
             ]);
 
             $insertedId = $db->lastInsertId();
-
-            foreach ($standingIds as $standingId) {
-                $sql = "INSERT INTO standings_to_other(standing, reference, type) VALUES (:standingId, :buildingId, :buildingType)";
-                $stmt = $db->prepare($sql);
-                $stmt->execute([
-                    ':standingId' => (int) $standingId,
-                    ':buildingId' => (int) $insertedId,
-                    ':buildingType' => 'BUILDING'
-                ]);
-            }
 
             if (isset($_FILES['imageFile']) && $_FILES['imageFile']['error'] === UPLOAD_ERR_OK) {
                 $tmpName = $_FILES['imageFile']['tmp_name'];

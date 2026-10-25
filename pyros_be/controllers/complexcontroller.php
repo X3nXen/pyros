@@ -66,7 +66,9 @@ class ComplexController
         if (!isset($data['method'])) {
             $this->handlePost($data);
         } else {
-            if ($data['method'] == "EDIT") {
+            $method = $data['method'];
+            unset($data['method']);
+            if ($method == "EDIT") {
                 $this->handlePut($data);
             } else {
                 $this->handlePost($data);
@@ -150,8 +152,6 @@ class ComplexController
         try {
             $db = Database::getConnection();
 
-            $db->beginTransaction();
-
             $sql = "INSERT INTO complex 
                         (name, address, postal, city, parcelNumber, project_id, complex_json) 
                     VALUES 
@@ -171,18 +171,6 @@ class ComplexController
 
             $insertedId = $db->lastInsertId();
 
-            foreach ($standingIds as $standingId) {
-                $sql = "INSERT INTO standings_to_other(standing, reference, type) VALUES (:standingId, :complexId, :complexType)";
-                $stmt = $db->prepare($sql);
-                $stmt->execute([
-                    ':standingId' => (int) $standingId,
-                    ':complexId' => (int) $insertedId,
-                    ':complexType' => 'COMPLEX'
-                ]);
-            }
-
-            $db->commit();
-
             http_response_code(201);
             echo json_encode([
                 'status' => 'success',
@@ -191,9 +179,6 @@ class ComplexController
             ]);
 
         } catch (PDOException $e) {
-            if (isset($db) && $db->inTransaction()) {
-                $db->rollBack();
-            }
             http_response_code(500);
             echo json_encode([
                 'status' => 'error',

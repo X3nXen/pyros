@@ -14,13 +14,30 @@ class VehicleController
                 break;
 
             case 'POST':
-                $this->handlePost();
+                $this->distinguishPost();
                 break;
 
             default:
                 http_response_code(405);
                 echo json_encode(['error' => 'A kért HTTP metódus nem támogatott']);
                 break;
+        }
+    }
+
+    private function distinguishPost()
+    {
+        $rawInput = file_get_contents('php://input');
+        $data = json_decode($rawInput, true);
+        if (!isset($data['method'])) {
+            $this->handlePost($data);
+        } else {
+            $method = $data['method'];
+            unset($data['method']);
+            if ($method == "EDIT") {
+                $this->handlePut($data);
+            } else {
+                $this->handlePost($data);
+            }
         }
     }
 
@@ -51,11 +68,94 @@ class VehicleController
         }
     }
 
-    private function handlePost()
+    private function handlePut($data)
     {
-        $rawInput = file_get_contents('php://input');
-        $data = json_decode($rawInput, true);
+        if (!$data) {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'message' => 'Hiányzó kötelező mezők!']);
+        }
+        $id = $data['id'];
+        if (!$id) {
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Nincs megadott projekt'
+            ]);
+        }
 
+        try {
+            $db = Database::getConnection();
+            $db->beginTransaction();
+
+            $stmt = $db->prepare("UPDATE standings SET consumption=null WHERE measurement_type='VIRTUAL' AND id=(SELECT standing_id FROM vehicles WHERE id=:id)");
+            $stmt->execute([':id' => $id]);
+            $sql = "UPDATE vehicles SET 
+                        name=:name, 
+                        complex_id=:complexId, 
+                        standing_id=:standingId, 
+                        usage_metric=:usageMetric, 
+                        usage_value=:usageValue, 
+                        usage_value2=:usageValue2,
+                        fuel=:fuel,
+                        hibrid=:hibrid,
+                        motor_size=:motorSize,
+                        capacity=:capacity,
+                        vehicle_category=:vehicleCategory,
+                        chargeable=:chargeable
+                    WHERE id=:id";
+            $stmt = $db->prepare($sql);
+            $stmt->execute([
+                ':name' => $data['name'],
+                ':complexId' => $data['complex'],
+                ':standingId' => $data['subStanding'],
+                ':usageMetric' => $data['usageMetric'],
+                ':usageValue' => $data['usageValue'],
+                ':usageValue2' => $data['usageValue2'],
+                ':fuel' => $data['fuel'],
+                ':hibrid' => !empty($data['hibrid']) ? 1 : 0,
+                ':motorSize' => $data['motorSize'],
+                ':capacity' => $data['capacity'] ?? 0,
+                ':vehicleCategory' => $data['category'],
+                ':chargeable' => (int) $data['chargeable'],
+                ':id' => $id
+            ]);
+
+
+            $stmt = $db->prepare("SELECT measurement_type FROM standings WHERE id=:standingId");
+            $stmt->execute([':standingId' => $data['subStanding']]);
+            $standingData = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($standingData && $standingData['measurement_type'] == 'VIRTUAL') {
+                $sql = "UPDATE standings SET consumption=:consumption_json WHERE id=:standingId AND measurement_type='VIRTUAL'";
+                $stmt = $db->prepare($sql);
+                $stmt->execute([
+                    ':standingId' => $data['subStanding'],
+                    ':consumption_json' => json_encode(AuditService::calculateVehicleTotal($data))
+                ]);
+            }
+
+
+            $db->commit();
+
+            http_response_code(200);
+            echo json_encode([
+                'status' => 'success',
+                'message' => 'Jármű sikeresen elmentve',
+                'id' => $id
+            ]);
+        } catch (PDOException $e) {
+            if (isset($db) && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Adatbázis elérési hiba: ' . $e->getMessage()
+            ]);
+        }
+    }
+    private function handlePost($data)
+    {
         if (!$data) {
             http_response_code(500);
             echo json_encode(['status' => 'error', 'message' => 'Hiányzó kötelező mezők!']);
@@ -120,7 +220,8 @@ class VehicleController
             http_response_code(200);
             echo json_encode([
                 'status' => 'success',
-                'message' => 'Jármű sikeresen elmentve'
+                'message' => 'Jármű sikeresen elmentve',
+                'id' => $insertedId
             ]);
         } catch (PDOException $e) {
             if (isset($db) && $db->inTransaction()) {

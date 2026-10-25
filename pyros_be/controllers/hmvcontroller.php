@@ -33,7 +33,9 @@ class HMVController
         if (!isset($data['method'])) {
             $this->handlePost($data);
         } else {
-            if ($data['method'] == "EDIT") {
+            $method = $data['method'];
+            unset($data['method']);
+            if ($method == "EDIT") {
                 $this->handlePut($data);
             } else {
                 $this->handlePost($data);
@@ -94,6 +96,13 @@ class HMVController
             $db = Database::getConnection();
             $db->beginTransaction();
 
+            $stmt = $db->prepare("SELECT standing_id FROM hmv_systems WHERE id=:id");
+            $stmt->execute([":id" => $id]);
+            $standingToUpdate = $stmt->fetchColumn();
+
+            $stmt = $db->prepare("UPDATE standings SET consumption=null WHERE id=:standingId AND measurement_type='VIRTUAL'");
+            $stmt->execute([":standingId" => $standingToUpdate]);
+
             $stmt = $db->prepare("SELECT measurement_type FROM standings WHERE id=:standingId");
             $stmt->execute([
                 ":standingId" => $standing_id
@@ -135,6 +144,7 @@ class HMVController
             echo json_encode([
                 'status' => 'success',
                 'message' => 'HMV rendszer sikeresen elmentve!',
+                'id' => $id
             ]);
 
 
@@ -216,12 +226,15 @@ class HMVController
                 ":projectId" => $projectId
             ]);
 
+            $insertedId = $db->lastInsertId();
+
             $db->commit();
 
             http_response_code(201);
             echo json_encode([
                 'status' => 'success',
                 'message' => 'HMV rendszer sikeresen elmentve!',
+                'id' => $insertedId
             ]);
 
 

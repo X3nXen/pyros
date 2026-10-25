@@ -12,7 +12,7 @@ class VariablesController
                 break;
 
             case 'POST':
-                $this->handlePost();
+                $this->distinguishPost();
                 break;
 
             default:
@@ -22,16 +22,65 @@ class VariablesController
         }
     }
 
+    private function distinguishPost()
+    {
+        $rawInput = file_get_contents('php://input');
+        $data = json_decode($rawInput, true);
+        if (!isset($data['method'])) {
+            $this->handlePost($data);
+        } else {
+            $method = $data['method'];
+            unset($data['method']);
+            if ($method == "EDIT") {
+                $this->handlePut($data);
+            } else {
+                $this->handlePost($data);
+            }
+        }
+    }
+
     private function handleGet()
     {
 
     }
 
-    private function handlePost()
+    private function handlePut($data)
     {
-        $rawInput = file_get_contents('php://input');
-        $data = json_decode($rawInput, true);
+        if (!$data) {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'message' => 'Hiányzó kötelező mezők!']);
+        }
+        $id = $data['id'];
+        if (!$id) {
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Hiányzó kötelező mezők!'
+            ]);
+        }
 
+        try {
+            $db = Database::getConnection();
+
+            $sql = "UPDATE variables SET json=:jsonData WHERE id=:id";
+            $stmt = $db->prepare($sql);
+            $stmt->execute([
+                ':jsonData' => json_encode($data),
+                ':id' => $id
+            ]);
+
+            http_response_code(200);
+            echo json_encode(['status' => 'success', 'message' => 'Sikeres mentés!', 'id' => $id]);
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Adatbázis elérési hiba: ' . $e->getMessage()
+            ]);
+        }
+    }
+    private function handlePost($data)
+    {
         if (!$data) {
             http_response_code(500);
             echo json_encode(['status' => 'error', 'message' => 'Hiányzó kötelező mezők!']);
@@ -57,7 +106,7 @@ class VariablesController
             ]);
 
             http_response_code(200);
-            echo json_encode(['status' => 'success', 'message' => 'Sikeres mentés!']);
+            echo json_encode(['status' => 'success', 'message' => 'Sikeres mentés!', 'id' => $db->lastInsertId()]);
         } catch (PDOException $e) {
             http_response_code(500);
             echo json_encode([

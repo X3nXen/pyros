@@ -39,8 +39,10 @@ class StandingsController
         if (!isset($data['method'])) {
             $this->handlePost($data);
         } else {
-            if ($data['method'] == "EDIT") {
-
+            $method = $data['method'];
+            unset($data['method']);
+            if ($method == "EDIT") {
+                $this->handlePut($data);
             } else {
                 $this->handlePost($data);
             }
