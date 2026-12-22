@@ -11,7 +11,7 @@ class StandingsController
 
         switch ($method) {
             case 'GET':
-                $this->handleGet();
+                $this->distinguishGet();
                 break;
 
             case 'POST':
@@ -22,6 +22,15 @@ class StandingsController
                 http_response_code(405);
                 echo json_encode(['error' => 'A kért HTTP metódus nem támogatott']);
                 break;
+        }
+    }
+
+    private function distinguishGet()
+    {
+        if (isset($_GET['id'])) {
+            $this->handleGetStanding($_GET['id']);
+        } else {
+            $this->handleGet();
         }
     }
 
@@ -46,6 +55,27 @@ class StandingsController
             } else {
                 $this->handlePost($data);
             }
+        }
+    }
+
+    private function handleGetStanding($id)
+    {
+        try {
+            $db = Database::getConnection();
+            $stmt = $db->prepare("SELECT * FROM standings WHERE id=:id");
+            $stmt->execute([
+                ':id' => $id
+            ]);
+            $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            http_response_code(200);
+            echo json_encode($data[0]);
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Adatbázis lekérdezési hiba: ' . $e->getMessage()
+            ]);
         }
     }
 

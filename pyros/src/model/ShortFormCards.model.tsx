@@ -7,10 +7,10 @@ export interface ShortFormCollection {
     standing: Array<ShortFormData>
     complex: Array<ShortFormData>
     building: Array<ShortFormData>
-    heating_system: Array<ShortFormData>
-    hmv_system: Array<ShortFormData>
-    hvac_system: Array<ShortFormData>
-    lighting_system: Array<ShortFormData>
+    heating_systems: Array<ShortFormData>
+    hmv_systems: Array<ShortFormData>
+    hvac_systems: Array<ShortFormData>
+    lighting_systems: Array<ShortFormData>
     technology: Array<ShortFormData>
     vehicle: Array<ShortFormData>
     product: Array<ShortFormData>

@@ -14,10 +14,10 @@ export default function Overview() {
         standing: [],
         complex: [],
         building: [],
-        heating_system: [],
-        hmv_system: [],
-        hvac_system: [],
-        lighting_system: [],
+        heating_systems: [],
+        hmv_systems: [],
+        hvac_systems: [],
+        lighting_systems: [],
         technology: [],
         vehicle: [],
         product: [],
@@ -117,7 +117,7 @@ export default function Overview() {
                     >
                         Fűtő- és hűtőrendszerek
                     </Typography>
-                    {formData.heating_system.map((item: ShortFormData) => (
+                    {formData.heating_systems.map((item: ShortFormData) => (
                         <ShortFormCard data={item} />
                     ))}
                     <Typography
@@ -131,7 +131,7 @@ export default function Overview() {
                     >
                         HMV rendszerek
                     </Typography>
-                    {formData.hmv_system.map((item: ShortFormData) => (
+                    {formData.hmv_systems.map((item: ShortFormData) => (
                         <ShortFormCard data={item} />
                     ))}
                     <Typography
@@ -145,7 +145,7 @@ export default function Overview() {
                     >
                         Légtechnikai rendszerek
                     </Typography>
-                    {formData.hvac_system.map((item: ShortFormData) => (
+                    {formData.hvac_systems.map((item: ShortFormData) => (
                         <ShortFormCard data={item} />
                     ))}
                     <Typography
@@ -159,7 +159,7 @@ export default function Overview() {
                     >
                         Világítási rendszerek
                     </Typography>
-                    {formData.lighting_system.map((item: ShortFormData) => (
+                    {formData.lighting_systems.map((item: ShortFormData) => (
                         <ShortFormCard data={item} />
                     ))}
                     <Typography

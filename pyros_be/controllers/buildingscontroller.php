@@ -11,7 +11,7 @@ class BuildingsController
 
         switch ($method) {
             case 'GET':
-                $this->handleGet();
+                $this->distinguishGet();
                 break;
 
             case 'POST':
@@ -23,6 +23,35 @@ class BuildingsController
                 echo json_encode(['error' => 'A kért HTTP metódus nem támogatott']);
                 break;
         }
+    }
+
+    private function distinguishGet()
+    {
+        if (isset($_GET['id'])) {
+            $this->handleGetBuilding($_GET['id']);
+        } else {
+            $this->handleGet();
+        }
+    }
+
+    private function handleGetBuilding($id)
+    {
+        try {
+            $db = Database::getConnection();
+            $sql = "SELECT * FROM buildings WHERE id=:id";
+            $stmt = $db->prepare($sql);
+            $stmt->execute([':id' => $id]);
+            $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            http_response_code(200);
+            echo json_encode($data[0]);
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Adatbázis lekérdezési hiba: ' . $e->getMessage()
+            ]);
+        }
+
     }
 
     private function handleGet()

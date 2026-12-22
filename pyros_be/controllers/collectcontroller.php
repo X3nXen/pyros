@@ -36,10 +36,10 @@ class CollectController
                 'standing' => [],
                 'complex' => [],
                 'building' => [],
-                'heating_system' => [],
-                'hmv_system' => [],
-                'hvac_system' => [],
-                'lighting_system' => [],
+                'heating_systems' => [],
+                'hmv_systems' => [],
+                'hvac_systems' => [],
+                'lighting_systems' => [],
                 'technology' => [],
                 'vehicle' => [],
                 'product' => [],
@@ -95,13 +95,24 @@ class CollectController
             foreach ($data as $dataRow) {
                 $result['hvac_systems'][] = ['id' => $dataRow['id'], 'name' => $dataRow['name']];
             }
-            $stmt = $db->prepare("SELECT id, name FROM lighting_systems WHERE project_id=:projectId");
+            $stmt = $db->prepare("SELECT link, name FROM lighting_systems s WHERE s.project_id=:projectId");
             $stmt->execute([
                 ":projectId" => $project_id
             ]);
             $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $byLink = [];
             foreach ($data as $dataRow) {
-                $result['lighting_systems'][] = ['id' => $dataRow['id'], 'name' => $dataRow['name']];
+                if (!isset($byLink[$dataRow['link']])) {
+                    $byLink[$dataRow['link']] = [];
+                }
+                $byLink[$dataRow['link']][] = $dataRow['name'];
+            }
+            foreach ($byLink as $link => $names) {
+                $name = "";
+                foreach ($names as $rowName) {
+                    $name .= $rowName . ", ";
+                }
+                $result['lighting_systems'][] = ['id' => $link, 'name' => $name];
             }
             $stmt = $db->prepare("SELECT id, name FROM technology WHERE project_id=:projectId");
             $stmt->execute([

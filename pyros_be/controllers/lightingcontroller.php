@@ -13,7 +13,7 @@ class LightingController
 
         switch ($method) {
             case 'GET':
-                $this->handleGet();
+                $this->distinguishGet();
                 break;
 
             case 'POST':
@@ -27,6 +27,55 @@ class LightingController
         }
     }
 
+    private function distinguishGet()
+    {
+        if (isset($_GET['id'])) {
+            $this->handleGetSystem($_GET['id']);
+        } else {
+            $this->handleGet();
+        }
+    }
+
+    private function handleGetSystem($link)
+    {
+        try {
+            $db = Database::getConnection();
+            $stmt = $db->prepare('SELECT * FROM lighting_systems WHERE link=:link');
+            $stmt->execute([
+                ':link' => $link
+            ]);
+            $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $systemData = [];
+            foreach ($data as $system_row) {
+                if (!isset($system['complex'])) {
+                    $systemData['complex'] = $system_row['complex'];
+                }
+                $systemData['systems'][] = [
+                    'id' => $system_row['id'],
+                    'building' => $system_row['building'],
+                    'zone' => $system_row['name'],
+                    'size' => $system_row['size'],
+                    'solution' => $system_row['solution'],
+                    'dim' => $system_row['dim'],
+                    'zoneUsage' => $system_row['zone_usage'],
+                    'regulation' => $system_row['regulation'],
+                    'naturalLight' => $system_row['natural_light'],
+                    'emergency' => $system_row['emergency'] == 1,
+                    'standBy' => $system_row['standby'] == 1,
+                    'standing' => $system_row['standing']
+                ];
+            }
+
+            http_response_code(200);
+            echo json_encode($systemData);
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Adatbázis lekérdezési hiba: ' . $e->getMessage()
+            ]);
+        }
+    }
     private function handleGet()
     {
         try {
@@ -43,8 +92,41 @@ class LightingController
                 ':projectId' => $projectId
             ]);
             $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $stmt = $db->prepare("SELECT DISTINCT link FROM lighting_systems WHERE project_id=:projectId");
+            $stmt->execute([':projectId' => $projectId]);
+            $links = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $systemsData = [];
+            foreach ($links as $link) {
+                $system = [];
+                foreach ($data as $system_row) {
+                    if ($system_row['link'] != $link)
+                        break;
+                    if (!isset($system['complex'])) {
+                        $system['complex'] = $system_row['complex'];
+                    }
+                    $system['systems'][] = [
+                        'id' => $system_row['id'],
+                        'building' => $system_row['building'],
+                        'zone' => $system_row['name'],
+                        'size' => $system_row['size'],
+                        'solution' => $system_row['solution'],
+                        'dim' => $system_row['dim'],
+                        'zoneUsage' => $system_row['zone_usage'],
+                        'regulation' => $system_row['regulation'],
+                        'naturalLight' => $system_row['natural_light'],
+                        'emergency' => $system_row['emergency'] == 1,
+                        'standBy' => $system_row['standby'] == 1,
+                        'standing' => $system_row['standing']
+                    ];
+                }
+                $systemsData[] = $system;
+            }
+
+
             http_response_code(200);
-            echo json_encode($data);
+            echo json_encode($systemsData);
         } catch (PDOException $e) {
             http_response_code(500);
             echo json_encode([

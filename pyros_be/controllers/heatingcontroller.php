@@ -11,7 +11,7 @@ class HeatingController
 
         switch ($method) {
             case 'GET':
-                $this->handleGet();
+                $this->distinguishGet();
                 break;
 
             case 'POST':
@@ -22,6 +22,15 @@ class HeatingController
                 http_response_code(405);
                 echo json_encode(['error' => 'A kért HTTP metódus nem támogatott']);
                 break;
+        }
+    }
+
+    private function distinguishGet()
+    {
+        if (isset($_GET['id'])) {
+            $this->handleGetSystem($_GET['id']);
+        } else {
+            $this->handleGet();
         }
     }
 
@@ -48,6 +57,27 @@ class HeatingController
         }
     }
 
+    private function handleGetSystem($id)
+    {
+        try {
+            $db = Database::getConnection();
+            $sql = "SELECT * FROM heating_systems WHERE id=:id";
+            $stmt = $db->prepare($sql);
+            $stmt->execute([
+                ':id' => $id
+            ]);
+            $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            http_response_code(200);
+            echo json_encode($data[0]);
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Adatbázis lekérdezési hiba: ' . $e->getMessage()
+            ]);
+        }
+    }
     private function handleGet()
     {
         try {

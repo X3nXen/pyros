@@ -8,7 +8,7 @@ class VariablesController
 
         switch ($method) {
             case 'GET':
-                $this->handleGet();
+                $this->distinguishGet();
                 break;
 
             case 'POST':
@@ -22,6 +22,14 @@ class VariablesController
         }
     }
 
+    private function distinguishGet()
+    {
+        if (isset($_GET['id'])) {
+            $this->handleGetVariable($_GET['id']);
+        } else {
+            $this->handleGet();
+        }
+    }
     private function distinguishPost()
     {
         $rawInput = file_get_contents('php://input');
@@ -39,9 +47,45 @@ class VariablesController
         }
     }
 
+    private function handleGetVariable($id)
+    {
+        try {
+            $db = Database::getConnection();
+            $stmt = $db->prepare("SELECT * FROM variables WHERE id=:id");
+            $stmt->execute([
+                ':id' => $id
+            ]);
+            $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            http_response_code(200);
+            echo json_encode($data[0]);
+        }
+    }
     private function handleGet()
     {
+        try {
+            $db = Database::getConnection();
+            if (!isset($_GET['project_id']) || empty($_GET['project_id'])) {
+                http_response_code(500);
+                echo json_encode(['status' => 'error', 'message' => 'Nincs megadva projekt!']);
+            }
+            $projectId = $_GET['project_id'];
 
+            $stmt = $db->prepare("SELECT * FROM variables WHERE project_id=:projectId");
+            $stmt->execute([
+                ':projectId' => $projectId
+            ]);
+            $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            http_response_code(200);
+            echo json_encode($data);
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Adatbázis lekérdezési hiba: ' . $e->getMessage()
+            ]);
+        }
     }
 
     private function handlePut($data)

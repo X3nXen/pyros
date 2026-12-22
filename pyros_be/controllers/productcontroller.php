@@ -11,11 +11,7 @@ class ProductController
 
         switch ($method) {
             case 'GET':
-                if (isset($_GET['primary'])) {
-                    $this->handlePrimaryRequest();
-                } else {
-                    $this->handleGet();
-                }
+                $this->distinguishGet();
                 break;
 
             case 'POST':
@@ -52,6 +48,37 @@ class ProductController
         }
     }
 
+    private function distinguishGet()
+    {
+        if (isset($_GET['primary'])) {
+            $this->handlePrimaryRequest();
+        } else if (isset($_GET['id'])) {
+            $this->handleGetProduct($_GET['id']);
+        } else {
+            $this->handleGet();
+        }
+    }
+
+    private function handleGetProduct($id)
+    {
+        try {
+            $db = Database::getConnection();
+            $stmt = $db->prepare("SELECT * FROM product WHERE id=:id");
+            $stmt->execute([
+                ':id' => $id
+            ]);
+            $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            http_response_code(200);
+            echo json_encode($data[0]);
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Adatbázis lekérdezési hiba: ' . $e->getMessage()
+            ]);
+        }
+    }
     private function handlePrimaryRequest()
     {
         $projectId = $_GET['project_id'] ?? null;

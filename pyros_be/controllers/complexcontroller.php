@@ -10,7 +10,7 @@ class ComplexController
 
         switch ($method) {
             case 'GET':
-                $this->handleGet();
+                $this->distinguishGet();
                 break;
 
             case 'POST':
@@ -24,6 +24,36 @@ class ComplexController
         }
     }
 
+    private function distinguishGet()
+    {
+        if (isset($_GET['id'])) {
+            $this->handleGetComplex($_GET['id']);
+        } else {
+            $this->handleGet();
+        }
+    }
+
+    private function handleGetComplex($id)
+    {
+        try {
+            $db = Database::getConnection();
+            $sql = "SELECT * FROM complex WHERE id=:id";
+            $stmt = $db->prepare($sql);
+            $stmt->execute([
+                ':id' => $id
+            ]);
+            $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            http_response_code(200);
+            echo json_encode($data[0]);
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Adatbázis lekérdezési hiba: ' . $e->getMessage()
+            ]);
+        }
+    }
     private function handleGet()
     {
         try {
